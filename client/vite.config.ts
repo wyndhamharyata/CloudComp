@@ -7,15 +7,6 @@ export default defineConfig({
     tailwindcss(),
     react(),
   ],
-  server: {
-    proxy: {
-      '/api': {
-        target: 'https://module-2.mwyndham.dev',
-        changeOrigin: true,
-        secure: true,
-      },
-    },
-  },
   build: {
     outDir: '../dist',
     emptyOutDir: true,
