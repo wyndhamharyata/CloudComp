@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { ref, get, set, update, remove } from "firebase/database";
 import { db } from "./firebase";
 import ItemRow from "./ItemRow";
+import UserFormModal from "./UserFormModal";
 
 export interface User {
   id: string;
@@ -28,24 +29,21 @@ export function useUsers() {
 }
 
 export default function UsersSection({ users, error, reload }: { users: User[]; error: string | null; reload: () => void }) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editEmail, setEditEmail] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [editUser, setEditUser] = useState<User | null>(null);
 
-  const create = async () => {
-    if (!name.trim() || !email.trim()) return;
+  const create = async (data: { name: string; email: string }) => {
+    if (!data.name.trim() || !data.email.trim()) return;
     const id = crypto.randomUUID();
-    await set(ref(db, `users/${id}`), { id, name, email });
-    setName("");
-    setEmail("");
+    await set(ref(db, `users/${id}`), { id, name: data.name, email: data.email });
+    setShowCreate(false);
     reload();
   };
 
-  const save = async (id: string) => {
-    await update(ref(db, `users/${id}`), { name: editName, email: editEmail });
-    setEditId(null);
+  const save = async (data: { name: string; email: string }) => {
+    if (!editUser) return;
+    await update(ref(db, `users/${editUser.id}`), { name: data.name, email: data.email });
+    setEditUser(null);
     reload();
   };
 
@@ -54,21 +52,29 @@ export default function UsersSection({ users, error, reload }: { users: User[]; 
     reload();
   };
 
-  const startEdit = (u: User) => {
-    setEditId(u.id);
-    setEditName(u.name);
-    setEditEmail(u.email);
-  };
-
   return (
     <section className="mb-10">
-      <h2 className="text-xl font-semibold mb-3">Users</h2>
-      {error && <p className="text-error mb-2">Error: {error}</p>}
-      <div className="flex gap-2 mb-4">
-        <input className="input input-sm" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="input input-sm" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <button className="btn btn-primary btn-sm" onClick={create}>Add</button>
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-xl font-semibold">Users</h2>
+        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ Add</button>
       </div>
+      {error && <p className="text-error mb-2">Error: {error}</p>}
+
+      <UserFormModal
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        onSubmit={create}
+        title="Add User"
+      />
+
+      <UserFormModal
+        open={editUser !== null}
+        onClose={() => setEditUser(null)}
+        onSubmit={save}
+        initialValues={editUser ? { name: editUser.name, email: editUser.email } : undefined}
+        title="Edit User"
+      />
+
       <div className="overflow-x-auto">
         <table className="table">
           <thead>
@@ -81,18 +87,9 @@ export default function UsersSection({ users, error, reload }: { users: User[]; 
           </thead>
           <tbody>
             {users.map((u) => (
-              <ItemRow key={u.id} id={u.id} isEditing={editId === u.id} onEdit={() => startEdit(u)} onDelete={() => del(u.id)} onSave={() => save(u.id)} onCancel={() => setEditId(null)}>
-                {editId === u.id ? (
-                  <>
-                    <td><input className="input input-sm w-full" value={editName} onChange={(e) => setEditName(e.target.value)} /></td>
-                    <td><input className="input input-sm w-full" value={editEmail} onChange={(e) => setEditEmail(e.target.value)} /></td>
-                  </>
-                ) : (
-                  <>
-                    <td>{u.name}</td>
-                    <td>{u.email}</td>
-                  </>
-                )}
+              <ItemRow key={u.id} id={u.id} onEdit={() => setEditUser(u)} onDelete={() => del(u.id)}>
+                <td>{u.name}</td>
+                <td>{u.email}</td>
               </ItemRow>
             ))}
           </tbody>

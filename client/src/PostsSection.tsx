@@ -3,6 +3,7 @@ import { ref, get, set, update, remove, push } from "firebase/database";
 import { db } from "./firebase";
 import ItemRow from "./ItemRow";
 import HistoryPanel from "./HistoryPanel";
+import PostFormModal from "./PostFormModal";
 import type { User } from "./UsersSection";
 
 interface Post {
@@ -77,67 +78,39 @@ function usePosts() {
 export default function PostsSection({ users }: { users: User[] }) {
   const { posts, error, reload } = usePosts();
   const { history, reloadHistory } = useHistory();
-  const [userId, setUserId] = useState("");
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState("");
-  const [editId, setEditId] = useState<string | null>(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editBody, setEditBody] = useState("");
-  const [editTags, setEditTags] = useState<string[]>([]);
-  const [editTagInput, setEditTagInput] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
+  const [editPost, setEditPost] = useState<Post | null>(null);
 
   const getUserName = (userId: string) =>
     users.find(u => u.id === userId || u.id.startsWith(userId))?.name ?? userId.slice(0, 8);
 
-  // Tag helpers — create form
-  const addTag = () => {
-    const t = tagInput.trim();
-    if (t && !tags.includes(t)) setTags([...tags, t]);
-    setTagInput("");
-  };
-  const removeTag = (tag: string) => setTags(tags.filter((t) => t !== tag));
-
-  // Tag helpers — edit form
-  const addEditTag = () => {
-    const t = editTagInput.trim();
-    if (t && !editTags.includes(t)) setEditTags([...editTags, t]);
-    setEditTagInput("");
-  };
-  const removeEditTag = (tag: string) => setEditTags(editTags.filter((t) => t !== tag));
-
-  const create = async () => {
-    if (!userId.trim() || !title.trim()) return;
+  const create = async (data: { userId?: string; title: string; body: string; tags: string[] }) => {
+    if (!data.userId?.trim() || !data.title.trim()) return;
     const id = crypto.randomUUID();
-    const postData = { id, userId, title, body, tags, createdAt: Date.now() };
+    const postData = { id, userId: data.userId, title: data.title, body: data.body, tags: data.tags, createdAt: Date.now() };
     await set(ref(db, `posts/${id}`), postData);
     await recordHistory(id, "create", {
-      title: { after: title },
-      body: { after: body },
-      tags: { after: tags },
+      title: { after: data.title },
+      body: { after: data.body },
+      tags: { after: data.tags },
     });
-    setUserId("");
-    setTitle("");
-    setBody("");
-    setTags([]);
-    setTagInput("");
+    setShowCreate(false);
     reload();
     reloadHistory();
   };
 
-  const save = async (id: string) => {
-    const oldPost = posts.find((p) => p.id === id);
+  const save = async (data: { userId?: string; title: string; body: string; tags: string[] }) => {
+    if (!editPost) return;
     const changes: Record<string, { before?: unknown; after?: unknown }> = {};
-    if (oldPost && oldPost.title !== editTitle) changes.title = { before: oldPost.title, after: editTitle };
-    if (oldPost && oldPost.body !== editBody) changes.body = { before: oldPost.body, after: editBody };
-    if (oldPost && JSON.stringify(oldPost.tags) !== JSON.stringify(editTags)) changes.tags = { before: oldPost.tags, after: editTags };
+    if (editPost.title !== data.title) changes.title = { before: editPost.title, after: data.title };
+    if (editPost.body !== data.body) changes.body = { before: editPost.body, after: data.body };
+    if (JSON.stringify(editPost.tags) !== JSON.stringify(data.tags)) changes.tags = { before: editPost.tags, after: data.tags };
 
-    await update(ref(db, `posts/${id}`), { title: editTitle, body: editBody, tags: editTags });
+    await update(ref(db, `posts/${editPost.id}`), { title: data.title, body: data.body, tags: data.tags });
     if (Object.keys(changes).length > 0) {
-      await recordHistory(id, "update", changes);
+      await recordHistory(editPost.id, "update", changes);
     }
-    setEditId(null);
+    setEditPost(null);
     reload();
     reloadHistory();
   };
@@ -156,48 +129,30 @@ export default function PostsSection({ users }: { users: User[] }) {
     reloadHistory();
   };
 
-  const startEdit = (p: Post) => {
-    setEditId(p.id);
-    setEditTitle(p.title);
-    setEditBody(p.body);
-    setEditTags(p.tags ?? []);
-    setEditTagInput("");
-  };
-
   return (
     <section>
-      <h2 className="text-xl font-semibold mb-3">Posts</h2>
-      {error && <p className="text-error mb-2">Error: {error}</p>}
-      <div className="flex gap-2 mb-2">
-        <select className="select select-sm" value={userId} onChange={(e) => setUserId(e.target.value)}>
-          <option value="" disabled>Select user</option>
-          {users.map(u => (
-            <option key={u.id} value={u.id}>{u.name}</option>
-          ))}
-        </select>
-        <input className="input input-sm" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <input className="input input-sm" placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} />
-        <input
-          className="input input-sm"
-          placeholder="Add tag"
-          value={tagInput}
-          onChange={(e) => setTagInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
-        />
-        <button className="btn btn-ghost btn-sm" onClick={addTag}>+</button>
-        <button className="btn btn-primary btn-sm" onClick={create}>Add</button>
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-xl font-semibold">Posts</h2>
+        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ Add</button>
       </div>
-      {tags.length > 0 && (
-        <div className="flex gap-1 mb-4 flex-wrap">
-          {tags.map((tag) => (
-            <span key={tag} className="badge badge-outline gap-1">
-              {tag}
-              <button className="text-xs" onClick={() => removeTag(tag)}>✕</button>
-            </span>
-          ))}
-        </div>
-      )}
-      {tags.length === 0 && <div className="mb-4" />}
+      {error && <p className="text-error mb-2">Error: {error}</p>}
+
+      <PostFormModal
+        open={showCreate}
+        onClose={() => setShowCreate(false)}
+        onSubmit={create}
+        users={users}
+        title="Add Post"
+      />
+
+      <PostFormModal
+        open={editPost !== null}
+        onClose={() => setEditPost(null)}
+        onSubmit={save}
+        initialValues={editPost ? { userId: editPost.userId, title: editPost.title, body: editPost.body, tags: editPost.tags } : undefined}
+        title="Edit Post"
+      />
+
       <div className="overflow-x-auto">
         <table className="table">
           <thead>
@@ -218,46 +173,17 @@ export default function PostsSection({ users }: { users: User[] }) {
 
               return (
                 <Fragment key={p.id}>
-                  <ItemRow id={p.id} isEditing={editId === p.id} onEdit={() => startEdit(p)} onDelete={() => del(p.id)} onSave={() => save(p.id)} onCancel={() => setEditId(null)}>
+                  <ItemRow id={p.id} onEdit={() => setEditPost(p)} onDelete={() => del(p.id)}>
                     <td>{getUserName(p.userId)}</td>
-                    {editId === p.id ? (
-                      <>
-                        <td><input className="input input-sm w-full" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} /></td>
-                        <td><input className="input input-sm w-full" value={editBody} onChange={(e) => setEditBody(e.target.value)} /></td>
-                        <td>
-                          <div className="flex gap-1 flex-wrap mb-1">
-                            {editTags.map((tag) => (
-                              <span key={tag} className="badge badge-outline badge-sm gap-1">
-                                {tag}
-                                <button className="text-xs" onClick={() => removeEditTag(tag)}>✕</button>
-                              </span>
-                            ))}
-                          </div>
-                          <div className="flex gap-1">
-                            <input
-                              className="input input-sm input-xs w-20"
-                              placeholder="Tag"
-                              value={editTagInput}
-                              onChange={(e) => setEditTagInput(e.target.value)}
-                              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addEditTag(); } }}
-                            />
-                            <button className="btn btn-ghost btn-xs" onClick={addEditTag}>+</button>
-                          </div>
-                        </td>
-                      </>
-                    ) : (
-                      <>
-                        <td>{p.title}</td>
-                        <td>{p.body}</td>
-                        <td>
-                          <div className="flex gap-1 flex-wrap">
-                            {p.tags.map((tag) => (
-                              <span key={tag} className="badge badge-sm">{tag}</span>
-                            ))}
-                          </div>
-                        </td>
-                      </>
-                    )}
+                    <td>{p.title}</td>
+                    <td className="max-w-xs"><div className="line-clamp-3">{p.body}</div></td>
+                    <td>
+                      <div className="flex gap-1 flex-wrap">
+                        {p.tags.map((tag) => (
+                          <span key={tag} className="badge badge-sm">{tag}</span>
+                        ))}
+                      </div>
+                    </td>
                   </ItemRow>
                   <tr>
                     <td colSpan={6} className="p-0">

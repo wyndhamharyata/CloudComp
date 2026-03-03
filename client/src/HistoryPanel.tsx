@@ -36,13 +36,13 @@ export default function HistoryPanel({ entries }: { entries: HistoryEntry[] }) {
             </td>
             <td>
               {Object.entries(e.changes).map(([field, { before, after }]) => (
-                <div key={field} className="text-xs">
+                <div key={field} className="text-xs max-w-md">
                   <span className="font-semibold">{field}: </span>
                   {before !== undefined && (
-                    <span className="text-error line-through mr-1">{formatValue(before)}</span>
+                    <div className="text-error line-through line-clamp-3">{formatValue(before)}</div>
                   )}
                   {after !== undefined && (
-                    <span className="text-success">{formatValue(after)}</span>
+                    <div className="text-success line-clamp-3">{formatValue(after)}</div>
                   )}
                 </div>
               ))}
