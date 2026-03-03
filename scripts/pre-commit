@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Pre-commit hook: block commits containing Firebase API keys or .env files
+
+# Check for Firebase API key pattern in staged diff (exclude .env.example files)
+if git diff --cached --diff-filter=d -- ':!*.env.example' | grep -qE 'AIzaSy[A-Za-z0-9_-]{33}'; then
+  echo "ERROR: Staged changes contain a Firebase API key."
+  echo "Remove the hardcoded key and use environment variables instead."
+  exit 1
+fi
+
+# Check that no .env files (except .env.example) are staged
+staged_env_files=$(git diff --cached --name-only | grep -E '\.env' | grep -v '\.env\.example$')
+if [ -n "$staged_env_files" ]; then
+  echo "ERROR: .env file(s) staged for commit:"
+  echo "$staged_env_files"
+  echo "Remove them with: git reset HEAD <file>"
+  exit 1
+fi
