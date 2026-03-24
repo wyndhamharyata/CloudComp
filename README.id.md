@@ -2,28 +2,28 @@
 
 **[English](README.en.md)** | **[Bahasa Indonesia](README.id.md)**
 
-Aplikasi demo cloud computing dengan manajemen pengguna, blog post, dan verifikasi email.
+Aplikasi demo cloud computing dengan user management, blog post, dan email verification.
 
 ## Daftar Isi
 
-- [Arsitektur](#arsitektur)
-- [Instalasi](#instalasi)
-- [Variabel Lingkungan](#variabel-lingkungan)
+- [Architecture](#architecture)
+- [Setup](#setup)
+- [Environment Variables](#environment-variables)
 - [Konfigurasi Firebase Console](#konfigurasi-firebase-console)
-- [Service Account Firebase (untuk Hapus User)](#service-account-firebase-untuk-hapus-user)
-- [Pengembangan](#pengembangan)
+- [Service Account Firebase (untuk Delete User)](#service-account-firebase-untuk-delete-user)
+- [Development](#development)
 - [Deployment](#deployment)
 
-## Arsitektur
+## Architecture
 
 - **Frontend**: React 19 + Vite + TailwindCSS + DaisyUI
 - **Backend**: Hono di Cloudflare Workers
 - **Database**: Firebase Realtime Database
-- **Autentikasi**: Firebase Authentication (email/password dengan verifikasi email)
-- **Infrastruktur**: SST (Serverless Stack) deploy ke Cloudflare
+- **Auth**: Firebase Authentication (email/password dengan email verification)
+- **Infrastructure**: SST (Serverless Stack) deploy ke Cloudflare
 - **Domain**: `module-2.mwyndham.dev`
 
-## Instalasi
+## Setup
 
 ```bash
 ./setup.sh
@@ -31,48 +31,48 @@ Aplikasi demo cloud computing dengan manajemen pengguna, blog post, dan verifika
 
 Script ini akan:
 1. Membuat `client/.env` dari template (jika belum ada)
-2. Menginstall dependensi npm
-3. Menginstall pre-commit hook
+2. Install dependency npm
+3. Install pre-commit hook
 
-## Variabel Lingkungan
+## Environment Variables
 
-Salin `client/.env.example` ke `client/.env` dan isi dengan kredensial Firebase:
+Copy `client/.env.example` ke `client/.env` dan isi dengan credential Firebase:
 
-| Variabel | Deskripsi |
+| Variable | Deskripsi |
 |----------|-----------|
 | `VITE_FIREBASE_API_KEY` | Firebase Web API key |
 | `VITE_FIREBASE_AUTH_DOMAIN` | Domain Firebase Auth |
 | `VITE_FIREBASE_PROJECT_ID` | ID project Firebase |
-| `VITE_FIREBASE_STORAGE_BUCKET` | Bucket storage Firebase |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | ID pengirim Firebase messaging |
-| `VITE_FIREBASE_APP_ID` | ID aplikasi Firebase |
-| `VITE_FIREBASE_MEASUREMENT_ID` | ID measurement Firebase |
+| `VITE_FIREBASE_STORAGE_BUCKET` | Storage bucket Firebase |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | Sender ID Firebase messaging |
+| `VITE_FIREBASE_APP_ID` | App ID Firebase |
+| `VITE_FIREBASE_MEASUREMENT_ID` | Measurement ID Firebase |
 | `VITE_FIREBASE_DATABASE_URL` | URL Firebase Realtime Database |
 
 ## Konfigurasi Firebase Console
 
-### Domain yang Diizinkan
+### Authorized Domains
 
-Agar verifikasi email berfungsi, tambahkan domain deployment ke daftar domain yang diizinkan:
+Agar email verification berfungsi, tambahkan domain deployment ke daftar authorized domains:
 
 1. Buka **Firebase Console** > **Authentication** > **Settings** > **Authorized domains**
 2. Tambahkan `module-2.mwyndham.dev`
 
-### Template Email
+### Email Templates
 
-Untuk menyesuaikan warna tombol dan tampilan email verifikasi:
+Untuk customize warna tombol dan tampilan email verification:
 
 1. Buka **Firebase Console** > **Authentication** > **Templates**
 2. Edit template **Email address verification**
 
-## Service Account Firebase (untuk Hapus User)
+## Service Account Firebase (untuk Delete User)
 
-Server menggunakan service account Firebase untuk menghapus user dari Firebase Auth melalui Identity Toolkit REST API. JSON service account disimpan di Cloudflare KV.
+Server menggunakan service account Firebase untuk delete user dari Firebase Auth melalui Identity Toolkit REST API. JSON service account disimpan di Cloudflare KV.
 
-### Buat Service Account Key
+### Generate Service Account Key
 
 1. Buka **Firebase Console** > **Project Settings** > **Service Accounts**
-2. Klik **"Generate new private key"** — file JSON akan terunduh
+2. Klik **"Generate new private key"** — file JSON akan ter-download
 
 ### Simpan di Cloudflare KV
 
@@ -91,13 +91,13 @@ npx wrangler kv key put "FIREBASE_SERVICE_ACCOUNT" --path path/to/serviceAccount
 4. Key: `FIREBASE_SERVICE_ACCOUNT`
 5. Value: paste seluruh isi file JSON service account
 
-## Pengembangan
+## Development
 
 ```bash
 cd client && npm run dev
 ```
 
-Untuk menjalankan dengan stack SST lengkap (server + client):
+Untuk menjalankan dengan full SST stack (server + client):
 
 ```bash
 npx sst dev
@@ -116,6 +116,6 @@ npx sst deploy --stage production
 ```
 
 Ini akan menyediakan:
-- **Cloudflare Worker** yang melayani API Hono dan aset statis
+- **Cloudflare Worker** yang serve Hono API dan static assets
 - **Cloudflare KV namespace** (`Secrets`) untuk menyimpan service account Firebase
 - Konfigurasi DNS untuk `module-2.mwyndham.dev`
