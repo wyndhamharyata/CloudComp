@@ -65,15 +65,6 @@ const app = new Hono<{ Bindings: Env }>()
       allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     })
   )
-  .get('/api/debug-kv', async (c) => {
-    const raw = await c.env.Secrets.get('FIREBASE_SERVICE_ACCOUNT');
-    if (!raw) return c.json({ error: 'not found' });
-    return c.json({
-      length: raw.length,
-      first100: raw.substring(0, 100),
-      last20: raw.substring(raw.length - 20),
-    });
-  })
   .delete('/api/users/:uid', async (c) => {
     const uid = c.req.param('uid');
     try {

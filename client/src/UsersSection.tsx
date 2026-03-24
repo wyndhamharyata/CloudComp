@@ -36,7 +36,7 @@ export default function UsersSection({ users, error, reload }: { users: User[]; 
   const create = async (data: { name: string; email: string }) => {
     if (!data.name.trim() || !data.email.trim()) return;
     const id = crypto.randomUUID();
-    await set(ref(db, `users/${id}`), { id, name: data.name, email: data.email });
+    await set(ref(db, `users/${id}`), { id, name: data.name, email: data.email, verified: false });
     setShowCreate(false);
     reload();
   };
@@ -61,56 +61,58 @@ export default function UsersSection({ users, error, reload }: { users: User[]; 
   };
 
   return (
-    <section className="mb-10">
-      <div className="flex items-center justify-between mb-3">
+    <details className="collapse collapse-arrow bg-base-100 border border-base-300">
+      <summary className="collapse-title flex items-center justify-between">
         <h2 className="text-xl font-semibold">Users</h2>
-        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ Add</button>
+        <button className="btn btn-primary btn-sm" onClick={(e) => { e.preventDefault(); setShowCreate(true); }}>+ Add</button>
+      </summary>
+      <div className="collapse-content">
+        {error && <p className="text-error mb-2">Error: {error}</p>}
+
+        <UserFormModal
+          open={showCreate}
+          onClose={() => setShowCreate(false)}
+          onSubmit={create}
+          title="Add User"
+        />
+
+        <UserFormModal
+          open={editUser !== null}
+          onClose={() => setEditUser(null)}
+          onSubmit={save}
+          initialValues={editUser ? { name: editUser.name, email: editUser.email } : undefined}
+          title="Edit User"
+        />
+
+        <div className="overflow-x-auto">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Verified</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <ItemRow key={u.id} id={u.id} onEdit={() => setEditUser(u)} onDelete={() => del(u.id)}>
+                  <td>{u.name}</td>
+                  <td>{u.email}</td>
+                  <td>
+                    {u.verified ? (
+                      <span className="badge badge-success badge-sm">Yes</span>
+                    ) : (
+                      <span className="badge badge-warning badge-sm">No</span>
+                    )}
+                  </td>
+                </ItemRow>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      {error && <p className="text-error mb-2">Error: {error}</p>}
-
-      <UserFormModal
-        open={showCreate}
-        onClose={() => setShowCreate(false)}
-        onSubmit={create}
-        title="Add User"
-      />
-
-      <UserFormModal
-        open={editUser !== null}
-        onClose={() => setEditUser(null)}
-        onSubmit={save}
-        initialValues={editUser ? { name: editUser.name, email: editUser.email } : undefined}
-        title="Edit User"
-      />
-
-      <div className="overflow-x-auto">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Verified</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <ItemRow key={u.id} id={u.id} onEdit={() => setEditUser(u)} onDelete={() => del(u.id)}>
-                <td>{u.name}</td>
-                <td>{u.email}</td>
-                <td>
-                  {u.verified ? (
-                    <span className="badge badge-success badge-sm">Yes</span>
-                  ) : (
-                    <span className="badge badge-warning badge-sm">No</span>
-                  )}
-                </td>
-              </ItemRow>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    </details>
   );
 }

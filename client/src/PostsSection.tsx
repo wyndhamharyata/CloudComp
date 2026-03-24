@@ -130,79 +130,81 @@ export default function PostsSection({ users }: { users: User[] }) {
   };
 
   return (
-    <section>
-      <div className="flex items-center justify-between mb-3">
+    <details className="collapse collapse-arrow bg-base-100 border border-base-300" open>
+      <summary className="collapse-title flex items-center justify-between">
         <h2 className="text-xl font-semibold">Posts</h2>
-        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate(true)}>+ Add</button>
-      </div>
-      {error && <p className="text-error mb-2">Error: {error}</p>}
+        <button className="btn btn-primary btn-sm" onClick={(e) => { e.preventDefault(); setShowCreate(true); }}>+ Add</button>
+      </summary>
+      <div className="collapse-content">
+        {error && <p className="text-error mb-2">Error: {error}</p>}
 
-      <PostFormModal
-        open={showCreate}
-        onClose={() => setShowCreate(false)}
-        onSubmit={create}
-        users={users}
-        title="Add Post"
-      />
+        <PostFormModal
+          open={showCreate}
+          onClose={() => setShowCreate(false)}
+          onSubmit={create}
+          users={users}
+          title="Add Post"
+        />
 
-      <PostFormModal
-        open={editPost !== null}
-        onClose={() => setEditPost(null)}
-        onSubmit={save}
-        initialValues={editPost ? { userId: editPost.userId, title: editPost.title, body: editPost.body, tags: editPost.tags } : undefined}
-        title="Edit Post"
-      />
+        <PostFormModal
+          open={editPost !== null}
+          onClose={() => setEditPost(null)}
+          onSubmit={save}
+          initialValues={editPost ? { userId: editPost.userId, title: editPost.title, body: editPost.body, tags: editPost.tags } : undefined}
+          title="Edit Post"
+        />
 
-      <div className="overflow-x-auto">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>User</th>
-              <th>Title</th>
-              <th>Body</th>
-              <th>Tags</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {posts.map((p) => {
-              const postHistory = history
-                .filter((h) => h.postId === p.id)
-                .sort((a, b) => b.timestamp - a.timestamp);
+        <div className="overflow-x-auto">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Title</th>
+                <th>Body</th>
+                <th>Tags</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {posts.map((p) => {
+                const postHistory = history
+                  .filter((h) => h.postId === p.id)
+                  .sort((a, b) => b.timestamp - a.timestamp);
 
-              return (
-                <Fragment key={p.id}>
-                  <ItemRow id={p.id} onEdit={() => setEditPost(p)} onDelete={() => del(p.id)}>
-                    <td>{getUserName(p.userId)}</td>
-                    <td>{p.title}</td>
-                    <td className="max-w-xs"><div className="line-clamp-3">{p.body}</div></td>
-                    <td>
-                      <div className="flex gap-1 flex-wrap">
-                        {p.tags.map((tag) => (
-                          <span key={tag} className="badge badge-sm">{tag}</span>
-                        ))}
-                      </div>
-                    </td>
-                  </ItemRow>
-                  <tr>
-                    <td colSpan={6} className="p-0">
-                      <details className="collapse collapse-arrow bg-base-300">
-                        <summary className="collapse-title text-sm font-medium min-h-0 py-2 px-4">
-                          History ({postHistory.length})
-                        </summary>
-                        <div className="collapse-content px-4">
-                          <HistoryPanel entries={postHistory} />
+                return (
+                  <Fragment key={p.id}>
+                    <ItemRow id={p.id} onEdit={() => setEditPost(p)} onDelete={() => del(p.id)}>
+                      <td>{getUserName(p.userId)}</td>
+                      <td>{p.title}</td>
+                      <td className="max-w-xs"><div className="line-clamp-3">{p.body}</div></td>
+                      <td>
+                        <div className="flex gap-1 flex-wrap">
+                          {p.tags.map((tag) => (
+                            <span key={tag} className="badge badge-sm">{tag}</span>
+                          ))}
                         </div>
-                      </details>
-                    </td>
-                  </tr>
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+                      </td>
+                    </ItemRow>
+                    <tr>
+                      <td colSpan={6} className="p-0">
+                        <details className="collapse collapse-arrow bg-base-300">
+                          <summary className="collapse-title text-sm font-medium min-h-0 py-2 px-4">
+                            History ({postHistory.length})
+                          </summary>
+                          <div className="collapse-content px-4">
+                            <HistoryPanel entries={postHistory} />
+                          </div>
+                        </details>
+                      </td>
+                    </tr>
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </section>
+    </details>
   );
 }
