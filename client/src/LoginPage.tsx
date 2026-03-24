@@ -2,6 +2,8 @@ import { useState } from "react";
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signOut,
 } from "firebase/auth";
 import { ref, set } from "firebase/database";
 import { auth, db } from "./firebase";
@@ -13,6 +15,7 @@ export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [verificationSent, setVerificationSent] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -26,6 +29,10 @@ export default function LoginPage() {
           name,
           email,
         });
+        await sendEmailVerification(user);
+        await signOut(auth);
+        setVerificationSent(true);
+        return;
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
@@ -34,6 +41,28 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (verificationSent) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-base-200">
+        <div className="card w-full max-w-sm bg-base-100 shadow-xl">
+          <div className="card-body items-center text-center">
+            <h2 className="card-title text-2xl">Check Your Email</h2>
+            <p className="mt-2">
+              A verification email has been sent to <strong>{email}</strong>.
+              Please verify your email before signing in.
+            </p>
+            <button
+              className="btn btn-primary mt-4"
+              onClick={() => setVerificationSent(false)}
+            >
+              Back to Sign In
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

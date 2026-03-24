@@ -3,6 +3,7 @@ import { signOut } from "firebase/auth";
 import { auth } from "./firebase";
 import { useAuth } from "./useAuth";
 import LoginPage from "./LoginPage";
+import EmailVerificationGate from "./EmailVerificationGate";
 import UsersSection, { useUsers } from "./UsersSection";
 import PostsSection from "./PostsSection";
 
@@ -24,6 +25,10 @@ export default function App() {
 
   if (!user) {
     return <LoginPage />;
+  }
+
+  if (!user.emailVerified) {
+    return <EmailVerificationGate user={user} />;
   }
 
   return (
