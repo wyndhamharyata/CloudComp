@@ -1,4 +1,5 @@
-import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
+import pencilIcon from "./assets/pencil.svg";
+import trashIcon from "./assets/trash.svg";
 
 interface ItemRowProps {
   id: string;
@@ -14,8 +15,12 @@ export default function ItemRow({ id, onEdit, onDelete, children }: ItemRowProps
       {children}
       <td>
         <div className="flex gap-1">
-          <button className="btn btn-ghost btn-sm btn-square" title="Edit" onClick={onEdit}><PencilIcon className="size-4" /></button>
-          <button className="btn btn-ghost btn-sm btn-square text-error" title="Delete" onClick={onDelete}><TrashIcon className="size-4" /></button>
+          <button className="btn btn-ghost btn-sm btn-square" title="Edit" onClick={onEdit}>
+            <img src={pencilIcon} alt="Edit" className="size-4" />
+          </button>
+          <button className="btn btn-ghost btn-sm btn-square text-error" title="Delete" onClick={onDelete}>
+            <img src={trashIcon} alt="Delete" className="size-4" />
+          </button>
         </div>
       </td>
     </tr>

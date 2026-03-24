@@ -10,5 +10,13 @@ export default defineConfig({
   build: {
     outDir: '../dist',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          firebase: ['firebase/app', 'firebase/auth', 'firebase/database'],
+          react: ['react', 'react-dom', 'react-router'],
+        },
+      },
+    },
   },
 })
