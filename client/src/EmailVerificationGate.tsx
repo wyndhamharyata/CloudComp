@@ -10,7 +10,9 @@ export default function EmailVerificationGate({ user }: { user: User }) {
     setResending(true);
     setMessage("");
     try {
-      await sendEmailVerification(user);
+      await sendEmailVerification(user, {
+        url: "https://module-2.mwyndham.dev",
+      });
       setMessage("Verification email sent! Check your inbox.");
     } catch (err: unknown) {
       setMessage(

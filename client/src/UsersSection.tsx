@@ -8,6 +8,7 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  verified?: boolean;
 }
 
 export function useUsers() {
@@ -48,6 +49,13 @@ export default function UsersSection({ users, error, reload }: { users: User[]; 
   };
 
   const del = async (id: string) => {
+    // Delete from Firebase Auth via server API
+    try {
+      await fetch(`/api/users/${id}`, { method: "DELETE" });
+    } catch (e) {
+      console.error("Failed to delete Firebase Auth user:", e);
+    }
+    // Delete from Realtime DB
     await remove(ref(db, `users/${id}`));
     reload();
   };
@@ -82,6 +90,7 @@ export default function UsersSection({ users, error, reload }: { users: User[]; 
               <th>ID</th>
               <th>Name</th>
               <th>Email</th>
+              <th>Verified</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -90,6 +99,13 @@ export default function UsersSection({ users, error, reload }: { users: User[]; 
               <ItemRow key={u.id} id={u.id} onEdit={() => setEditUser(u)} onDelete={() => del(u.id)}>
                 <td>{u.name}</td>
                 <td>{u.email}</td>
+                <td>
+                  {u.verified ? (
+                    <span className="badge badge-success badge-sm">Yes</span>
+                  ) : (
+                    <span className="badge badge-warning badge-sm">No</span>
+                  )}
+                </td>
               </ItemRow>
             ))}
           </tbody>

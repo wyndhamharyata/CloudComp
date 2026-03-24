@@ -1,18 +1,32 @@
 import { useEffect } from "react";
+import { Routes, Route } from "react-router";
 import { signOut } from "firebase/auth";
-import { auth } from "./firebase";
+import { ref, get, update } from "firebase/database";
+import { auth, db } from "./firebase";
 import { useAuth } from "./useAuth";
 import LoginPage from "./LoginPage";
 import EmailVerificationGate from "./EmailVerificationGate";
+import HomePage from "./HomePage";
 import UsersSection, { useUsers } from "./UsersSection";
 import PostsSection from "./PostsSection";
 
-export default function App() {
+function Dashboard() {
   const { user, loading } = useAuth();
   const { users, error: usersError, reload: reloadUsers } = useUsers();
 
   useEffect(() => {
     if (user) reloadUsers();
+  }, [user]);
+
+  // Sync verified status from Firebase Auth → Realtime DB on login
+  useEffect(() => {
+    if (user?.emailVerified) {
+      get(ref(db, `users/${user.uid}/verified`)).then((snapshot) => {
+        if (snapshot.val() !== true) {
+          update(ref(db, `users/${user.uid}`), { verified: true });
+        }
+      });
+    }
   }, [user]);
 
   if (loading) {
@@ -24,7 +38,7 @@ export default function App() {
   }
 
   if (!user) {
-    return <LoginPage />;
+    return <HomePage />;
   }
 
   if (!user.emailVerified) {
@@ -49,5 +63,14 @@ export default function App() {
       <div className="divider"></div>
       <PostsSection users={users} />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="*" element={<Dashboard />} />
+    </Routes>
   );
 }

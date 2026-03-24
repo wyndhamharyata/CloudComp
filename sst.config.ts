@@ -10,6 +10,8 @@ export default $config({
     };
   },
   async run() {
+    const secrets = new sst.cloudflare.Kv('Secrets');
+
     const hono = new sst.cloudflare.Worker('CloudComp', {
       url: true,
       handler: './server/src/index.ts',
@@ -17,6 +19,7 @@ export default $config({
         directory: './dist',
       },
       domain: 'module-2.mwyndham.dev',
+      link: [secrets],
     });
     return {
       api: hono.url,
